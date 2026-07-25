@@ -1,30 +1,37 @@
 /**
- * Format an ISO date string to a human-readable datetime format.
+ * Format a datetime string to human-readable format.
+ * 直接展示后端返回的时间，不做时区转换（后端已存北京时间）。
  */
 export function formatDateTime(dateStr: string): string {
-  const date = new Date(dateStr)
+  if (!dateStr) return '-'
+
+  // 尝试直接解析
+  let date = new Date(dateStr)
+
+  // 如果解析失败，尝试将空格替换为 T
   if (isNaN(date.getTime())) {
-    return dateStr
+    const normalized = dateStr.replace(' ', 'T')
+    date = new Date(normalized)
+    if (isNaN(date.getTime())) {
+      return dateStr
+    }
   }
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  const hours = String(date.getHours()).padStart(2, '0')
-  const minutes = String(date.getMinutes()).padStart(2, '0')
-  const seconds = String(date.getSeconds()).padStart(2, '0')
-  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
+
+  return date.toLocaleString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+    // 不加 timeZone，使用浏览器本地时区
+  })
 }
 
-/**
- * Format a duration in milliseconds to a human-readable string.
- */
 export function formatDuration(ms: number): string {
-  if (ms < 0) {
-    return '0ms'
-  }
-  if (ms < 1000) {
-    return `${ms}ms`
-  }
+  if (ms < 0) return '0ms'
+  if (ms < 1000) return `${ms}ms`
   if (ms < 60000) {
     const seconds = (ms / 1000).toFixed(1)
     return `${seconds}s`
@@ -39,13 +46,8 @@ export function formatDuration(ms: number): string {
   return `${hours}h ${remainMinutes}m ${seconds}s`
 }
 
-/**
- * Format bytes to a human-readable string.
- */
 export function formatBytes(bytes: number): string {
-  if (bytes < 0) {
-    return '0 B'
-  }
+  if (bytes < 0) return '0 B'
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
   let value = bytes
   let unitIndex = 0
@@ -56,19 +58,11 @@ export function formatBytes(bytes: number): string {
   return `${value.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`
 }
 
-/**
- * Truncate text to a maximum length, appending "..." if truncated.
- */
 export function truncateText(text: string, maxLength: number): string {
-  if (text.length <= maxLength) {
-    return text
-  }
+  if (text.length <= maxLength) return text
   return text.slice(0, maxLength) + '...'
 }
 
-/**
- * Format an unknown value as a pretty-printed JSON string.
- */
 export function formatJson(obj: unknown): string {
   try {
     return JSON.stringify(obj, null, 2)
